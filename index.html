@@ -1,0 +1,267 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepYomi — launch film</title>
+<style>
+:root {
+  /* INKの色をここだけ変えると、映像全体の配色がコーラル系にも連動して変わります。 */
+  --INK: #3159c8;
+  --PAPER: #f5f2ea;
+  --DARK: #20283b;
+  --MUTED: #788096;
+  --WASH: color-mix(in srgb, var(--INK) 9%, var(--PAPER));
+  --PALE: color-mix(in srgb, var(--INK) 17%, var(--PAPER));
+  --MID: color-mix(in srgb, var(--INK) 54%, var(--PAPER));
+  --SHADOW: 0 18px 46px rgba(34, 44, 72, .10);
+}
+* { box-sizing: border-box; }
+html { background: #e9e6df; color: var(--DARK); font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: clamp(12px, 3.2vw, 34px) 12px 20px; }
+main { width: min(100%, 1100px); }
+.stage { width: 100%; aspect-ratio: 16 / 9; position: relative; overflow: hidden; isolation: isolate; background: var(--PAPER); border-radius: 5px; box-shadow: 0 28px 80px rgba(31, 40, 59, .16); container-type: inline-size; }
+.stage::before { content: ""; position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: .24; background-image: radial-gradient(rgba(47, 54, 67, .14) .42px, transparent .6px); background-size: 5px 5px; mix-blend-mode: multiply; }
+.scene { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility .28s; overflow: hidden; }
+.scene.active { opacity: 1; visibility: visible; }
+.caption { position: absolute; z-index: 10; left: 5.5%; bottom: 6.5%; font-size: clamp(9px, 1.38cqw, 15px); letter-spacing: .13em; color: var(--MUTED); opacity: .82; }
+/* 0–3s: the name gathers from individual letters. */
+.brand { display: flex; align-items: baseline; gap: .035em; color: var(--INK); font-weight: 650; letter-spacing: -.055em; font-size: clamp(42px, 9.1cqw, 100px); }
+.brand span { display: inline-block; opacity: 1; transform: none; filter: none; }
+.stage.playing .scene.active .brand span { animation: letter-in .48s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 75ms + 70ms); }
+.brand .dot { color: var(--DARK); margin-left: .01em; }
+.title-rule { position: absolute; left: 50%; top: 60%; width: 0; height: 1px; background: var(--MID); transform: translateX(-50%); }
+.stage.playing .scene.active .title-rule { animation: line-grow 1s .65s ease-out forwards; }
+/* 3–7s: a deliberately knotted stack of reading notes. */
+.pile { position: relative; width: 65%; height: 56%; }
+.note { position: absolute; width: 44%; min-height: 24%; padding: 3.2% 4%; border: 1px solid rgba(49,89,200,.18); background: #fcfbf7; box-shadow: 0 10px 20px rgba(34,44,72,.09); font-size: clamp(10px, 1.75cqw, 19px); line-height: 1.55; color: var(--DARK); }
+.note::before { content: ""; display: inline-block; width: .42em; height: .42em; border-radius: 50%; margin-right: .65em; background: var(--INK); opacity: .72; }
+.note.a { left: 6%; top: 8%; transform: rotate(-9deg) translate(-24px,-12px); }
+.note.b { right: 5%; top: 11%; transform: rotate(7deg) translate(26px,-10px); }
+.note.c { left: 19%; bottom: 7%; transform: rotate(3deg) translate(-10px,24px); }
+.note.d { right: 11%; bottom: 8%; transform: rotate(-5deg) translate(18px,22px); }
+.stage.playing .scene.active .note { animation: tangle .6s cubic-bezier(.2,.7,.2,1) forwards; }
+.stage.playing .scene.active .note.b { animation-delay: .12s; }.stage.playing .scene.active .note.c { animation-delay: .24s; }.stage.playing .scene.active .note.d { animation-delay: .36s; }
+.snarl { position: absolute; inset: 12% 13%; width: 74%; height: 75%; overflow: visible; pointer-events: none; }
+.snarl path { fill: none; stroke: var(--INK); stroke-width: 2.2; stroke-linecap: round; opacity: .7; stroke-dasharray: 540; stroke-dashoffset: 540; }
+.stage.playing .scene.active .snarl path { animation: draw 1.25s .5s ease-in-out forwards; }
+/* 7–12s: the knot separates into three readable topic rooms. */
+.split-line { position: absolute; left: 50%; top: 50%; width: 0; height: 2px; background: var(--INK); transform-origin: left; opacity: .6; }
+.scene.active .split-line.one { animation: branch1 .75s .15s ease-out forwards; }
+.scene.active .split-line.two { animation: branch2 .75s .27s ease-out forwards; }
+.scene.active .split-line.three { animation: branch3 .75s .39s ease-out forwards; }
+.topics { width: 82%; display: flex; justify-content: center; align-items: center; gap: 2.4%; position: relative; }
+.topic { position: relative; width: 30%; padding: 5.4% 2.2%; text-align: center; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--INK) 26%, transparent); background: rgba(252,251,247,.94); color: var(--DARK); box-shadow: var(--SHADOW); opacity: 0; transform: translateY(18px) scale(.92); font-size: clamp(11px, 1.9cqw, 21px); font-weight: 600; white-space: nowrap; }
+.topic::before { content: ""; display: block; width: 18%; height: 3px; margin: 0 auto 12%; border-radius: 3px; background: var(--INK); opacity: .68; }
+.stage.playing .scene.active .topic { animation: topic-in .58s cubic-bezier(.2,.8,.2,1) forwards; }
+.stage.playing .scene.active .topic:nth-child(1) { animation-delay: .3s; }.stage.playing .scene.active .topic:nth-child(2) { animation-delay: .62s; }.stage.playing .scene.active .topic:nth-child(3) { animation-delay: .94s; }
+.topic.selected { background: var(--WASH); border-color: var(--INK); }
+/* 12–16s: conversation and private memo share one room. */
+.room { width: 78%; height: 63%; display: grid; grid-template-columns: 1.06fr .94fr; gap: 3.4%; align-items: stretch; }
+.panel { background: rgba(252,251,247,.84); border: 1px solid rgba(49,89,200,.15); border-radius: 5px; padding: 5.5% 6%; position: relative; box-shadow: 0 9px 27px rgba(34,44,72,.055); }
+.panel-head { color: var(--INK); font-size: clamp(9px, 1.35cqw, 15px); font-weight: 650; letter-spacing: .08em; border-bottom: 1px solid var(--PALE); padding-bottom: 5%; margin-bottom: 8%; }
+.bubble { width: 91%; max-width: 340px; background: var(--WASH); border-radius: 4px 10px 10px 10px; padding: 5% 6%; margin-bottom: 7%; font-size: clamp(9px, 1.43cqw, 16px); line-height: 1.55; opacity: 0; transform: translateY(8px); }
+.bubble.reply { margin-left: auto; background: #fff; border: 1px solid var(--PALE); border-radius: 10px 4px 10px 10px; }
+.stage.playing .scene.active .bubble { animation: bubble-in .3s ease-out forwards; animation-delay: .25s; }
+.stage.playing .scene.active .bubble.reply { animation-delay: .82s; }
+.memo-line { font-size: clamp(10px, 1.55cqw, 17px); line-height: 1.8; min-height: 3em; }
+.typed { display: inline; color: var(--INK); font-weight: 600; }
+.typed::after { content: ""; display: inline-block; height: 1em; width: 1px; margin-left: 2px; vertical-align: -.13em; background: var(--INK); opacity: 0; }
+.stage.playing .scene.active .typed::after { animation: caret .65s step-end 4; }
+.link-mark { position: absolute; left: 50%; bottom: 13%; width: 7px; height: 7px; border-radius: 50%; background: var(--INK); box-shadow: 0 0 0 4px var(--WASH); }
+/* 16–18s: quiet signature. */
+.end-card { text-align: center; transform: translateY(7px); opacity: 0; }
+.stage.playing .scene.active .end-card { animation: settle .55s cubic-bezier(.2,.8,.2,1) forwards; }
+.end-card .brand { justify-content: center; font-size: clamp(38px, 7.1cqw, 78px); }
+.end-card .brand span { opacity: 1; transform: none; filter: none; animation: none; }
+.end-card p { margin: 5.5% 0 0; font-size: clamp(12px, 2cqw, 22px); font-weight: 550; letter-spacing: .11em; color: var(--DARK); }
+.controls { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 2px 0; }
+button { font: inherit; color: var(--DARK); border: 1px solid rgba(32,40,59,.2); background: #faf9f5; border-radius: 4px; padding: 8px 15px; cursor: pointer; min-height: 38px; }
+button:hover { border-color: var(--INK); color: var(--INK); }
+button:focus-visible { outline: 2px solid var(--INK); outline-offset: 2px; }
+#play { min-width: 92px; background: var(--INK); color: white; border-color: var(--INK); }
+#play:hover { filter: brightness(1.08); }
+#sound { white-space: nowrap; }
+.progress { width: 100%; height: 5px; border-radius: 10px; appearance: none; background: #d7d8db; overflow: hidden; }
+.progress::-webkit-progress-bar { background: #d7d8db; border-radius: 10px; }
+.progress::-webkit-progress-value { background: var(--INK); border-radius: 10px; transition: width .08s linear; }
+.progress::-moz-progress-bar { background: var(--INK); border-radius: 10px; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #747985; font-size: 11px; letter-spacing: .025em; padding: 9px 2px 0; }
+.credits { text-align: right; }
+@keyframes letter-in { from { opacity: 0; transform: translateY(.42em) rotate(5deg); filter: blur(4px); } to { opacity: 1; transform: translateY(0) rotate(0); filter: blur(0); } }
+@keyframes line-grow { to { width: 42%; } }
+@keyframes tangle { to { transform: rotate(var(--rot,0deg)) translate(0,0); } }
+.note.a { --rot:-9deg; }.note.b { --rot:7deg; }.note.c { --rot:3deg; }.note.d { --rot:-5deg; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes topic-in { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes bubble-in { to { opacity: 1; transform: translateY(0); } }
+@keyframes caret { 50% { opacity: 1; } }
+@keyframes settle { to { opacity: 1; transform: translateY(0); } }
+@keyframes branch1 { to { width: 27%; transform: rotate(-28deg); } }
+@keyframes branch2 { to { width: 3%; transform: rotate(0); } }
+@keyframes branch3 { to { width: 27%; transform: rotate(28deg); } }
+@media (max-width: 560px) {
+ body { padding: 12px 0 16px; }
+ main { width: 100%; }
+ .stage { border-radius: 0; }
+ .controls { gap: 8px; padding-inline: 10px; }
+ button { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+ #play { min-width: 74px; }
+ .meta { padding-inline: 10px; font-size: 9px; }
+ .caption { bottom: 5%; }
+ .room { width: 86%; height: 67%; gap: 2.5%; }
+ .panel { padding: 5% 5%; }
+ .topic { font-size: clamp(10px, 2.25cqw, 13px); padding-block: 7%; }
+}
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage" aria-label="DeepYomi launch film, 18 seconds">
+    <section class="scene active" data-start="0" data-end="3" aria-label="DeepYomi">
+      <div class="brand" aria-label="DeepYomi"><span style="--i:0">D</span><span style="--i:1">e</span><span style="--i:2">e</span><span style="--i:3">p</span><span style="--i:4">Y</span><span style="--i:5">o</span><span style="--i:6">m</span><span style="--i:7">i</span><span class="dot" style="--i:8">.</span></div>
+      <div class="title-rule"></div><div class="caption">読むことから、問いが生まれる。</div>
+    </section>
+    <section class="scene" data-start="3" data-end="7" aria-label="混ざった読書メモ">
+      <div class="pile">
+        <div class="note a">誰が嘘をついた？</div><div class="note b">市場はなぜ動く？</div><div class="note c">赦すとは？</div><div class="note d">あの沈黙の意味は？</div>
+        <svg class="snarl" viewBox="0 0 360 210" aria-hidden="true"><path d="M28 34 C145 108,235 4,180 92 S276 176,332 62 M40 170 C130 52,212 202,286 33 S213 13,125 162 M42 88 C108 186,218 22,321 157"/></svg>
+      </div><div class="caption">読みながら浮かぶ、いくつもの問い。</div>
+    </section>
+    <section class="scene" data-start="7" data-end="12" aria-label="議題ごとに分かれた部屋">
+      <div class="topics"><div class="topic">人物の嘘</div><div class="topic selected">市場の仕組み</div><div class="topic">赦しの形</div></div>
+      <div class="caption">問いごとに、話す場所ができる。</div>
+    </section>
+    <section class="scene" data-start="12" data-end="16" aria-label="チャットとメモ">
+      <div class="room">
+        <div class="panel"><div class="panel-head">人物の嘘　/　読書室</div><div class="bubble">あの沈黙も、嘘の一部？</div><div class="bubble reply">沈黙が答えを隠すこともある。</div></div>
+        <div class="panel"><div class="panel-head">自分のメモ</div><div class="memo-line">気づき：<span class="typed">沈黙も手がかり</span></div><div class="link-mark"></div></div>
+      </div><div class="caption">話しながら、気づきを残す。</div>
+    </section>
+    <section class="scene" data-start="16" data-end="18" aria-label="DeepYomi">
+      <div class="end-card"><div class="brand" aria-label="DeepYomi"><span>D</span><span>e</span><span>e</span><span>p</span><span>Y</span><span>o</span><span>m</span><span>i</span><span class="dot">.</span></div><p>議題ごとに、部屋が分かれる</p></div>
+    </section>
+  </div>
+  <div class="controls">
+    <button id="play" type="button" aria-label="再生">Play</button>
+    <progress class="progress" id="progress" max="18" value="0" aria-label="再生位置"></progress>
+    <button id="sound" type="button" aria-pressed="true" aria-label="音声をオフにする">♪ 音声 ON</button>
+  </div>
+  <div class="meta"><span id="clock">00:00 / 00:18</span><span class="credits">Direction: Cinetic Studio skill / Built by Codex / Renderer: HTML+WebAudio (MP4 export skipped: ffmpeg not installed)</span></div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const DURATION = 18;
+  const stage = document.getElementById("stage");
+  const scenes = [...stage.querySelectorAll(".scene")];
+  const playButton = document.getElementById("play");
+  const soundButton = document.getElementById("sound");
+  const progress = document.getElementById("progress");
+  const clock = document.getElementById("clock");
+  let elapsed = 0;
+  let startedAt = 0;
+  let running = false;
+  let timer = null;
+  let soundOn = true;
+  let audio = null;
+  let voices = [];
+
+  const format = seconds => {
+    const whole = Math.floor(seconds);
+    return `00:${String(whole).padStart(2,"0")}`;
+  };
+  function paint(time) {
+    elapsed = Math.max(0, Math.min(DURATION, time));
+    const sceneIndex = Math.min(scenes.length - 1, scenes.findIndex((s, i) => elapsed >= Number(s.dataset.start) && (elapsed < Number(s.dataset.end) || i === scenes.length - 1)));
+    scenes.forEach((s, i) => s.classList.toggle("active", i === sceneIndex));
+    progress.value = elapsed;
+    clock.textContent = `${format(elapsed)} / 00:18`;
+  }
+  function stopVoices() {
+    for (const voice of voices) {
+      try { voice.gain.gain.cancelScheduledValues(audio.currentTime); voice.gain.gain.setValueAtTime(0.0001, audio.currentTime); voice.osc.stop(audio.currentTime + 0.03); } catch (_) {}
+    }
+    voices = [];
+  }
+  function tone(frequency, when, duration, type="sine", volume=.035) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(frequency, when);
+    gain.gain.setValueAtTime(.0001, when);
+    gain.gain.exponentialRampToValueAtTime(volume, when + .035);
+    gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
+    osc.connect(gain); gain.connect(audio.destination);
+    osc.start(when); osc.stop(when + duration + .04);
+    voices.push({osc, gain});
+  }
+  function cue(from) {
+    if (!soundOn || !audio) return;
+    stopVoices();
+    const base = audio.currentTime + .035;
+    const notes = [
+      [0,196,.7,"sine",.026],[.48,294,.42,"triangle",.022],[1.05,392,.5,"sine",.025],[1.72,330,.45,"triangle",.02],[2.4,440,.65,"sine",.024],
+      [3.1,220,.52,"triangle",.021],[3.65,262,.46,"sine",.02],[4.24,330,.55,"triangle",.022],[4.85,247,.55,"sine",.02],[5.48,294,.62,"triangle",.022],[6.2,370,.66,"sine",.021],
+      [7.05,262,.46,"triangle",.024],[7.65,330,.5,"sine",.021],[8.2,392,.53,"triangle",.024],[8.8,440,.7,"sine",.025],[9.65,392,.48,"triangle",.02],[10.25,494,.68,"sine",.024],[11.1,440,.55,"triangle",.02],
+      [12.08,294,.5,"sine",.02],[12.65,370,.48,"triangle",.021],[13.15,440,.55,"sine",.022],[13.9,392,.45,"triangle",.02],[14.45,494,.58,"sine",.022],[15.12,440,.65,"triangle",.02],
+      [16.12,330,.72,"sine",.024],[16.82,440,.8,"triangle",.023],[17.36,523,.58,"sine",.022]
+    ];
+    for (const [at,f,d,t,v] of notes) if (at >= from && at < DURATION) tone(f, base + (at - from), d, t, v);
+  }
+  function tick() {
+    if (!running) return;
+    const current = (performance.now() - startedAt) / 1000;
+    if (current >= DURATION) {
+      clearInterval(timer); timer = null;
+      running = false; elapsed = DURATION; paint(DURATION); playButton.textContent = "Replay"; playButton.setAttribute("aria-label","もう一度再生"); stopVoices(); return;
+    }
+    paint(current);
+  }
+  function begin() {
+    running = false;
+    if (timer !== null) { clearInterval(timer); timer = null; }
+    stopVoices();
+    stage.classList.remove("playing"); paint(0); void stage.offsetWidth; stage.classList.add("playing");
+    elapsed = 0; startedAt = performance.now(); running = true;
+    playButton.textContent = "Replay"; playButton.setAttribute("aria-label","もう一度再生");
+    timer = setInterval(tick, 50);
+    if (soundOn) {
+      try {
+        if (!audio) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audio = new AudioContextClass();
+        }
+        if (audio && audio.state === "suspended") {
+          audio.resume().then(() => {
+            if (running && soundOn) {
+              try { cue(elapsed); } catch (_) {}
+            }
+          }).catch(() => {});
+        } else if (audio) {
+          try { cue(0); } catch (_) {}
+        }
+      } catch (_) {}
+    } else stopVoices();
+  }
+  playButton.addEventListener("click", () => { begin(); });
+  soundButton.addEventListener("click", async () => {
+    soundOn = !soundOn;
+    soundButton.setAttribute("aria-pressed", String(soundOn));
+    soundButton.setAttribute("aria-label", soundOn ? "音声をオフにする" : "音声をオンにする");
+    soundButton.textContent = soundOn ? "♪ 音声 ON" : "♪ 音声 OFF";
+    if (running && soundOn) {
+      if (!audio) { const C = window.AudioContext || window.webkitAudioContext; if (C) audio = new C(); }
+      if (audio && audio.state === "suspended") await audio.resume();
+      cue(elapsed);
+    } else if (!soundOn) stopVoices();
+  });
+  paint(0);
+})();
+</script>
+</body>
+</html>
+
+
